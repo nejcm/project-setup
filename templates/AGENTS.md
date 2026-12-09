@@ -5,7 +5,7 @@
 ## Start here
 
 - Read README.md and, if present, CONTEXT.md before changing domain behavior.
-- [Link the architecture, API, design, and deployment docs that are authoritative.]
+- [Link the architecture, API, design, and deployment docs that are authoritative, each with "Read before touching <paths>".]
 - [Name generated files and the source files that produce them.]
 
 ## Constraints
@@ -13,7 +13,10 @@
 - [State security, data, compatibility, or architecture invariants that are not obvious from code.]
 - Keep runtime dependencies small; justify new dependencies against an existing or platform option.
 - Follow the existing package manager, formatter, linter, and test runner. Do not migrate them as incidental cleanup.
-- Never commit secrets, local environment files, generated credentials, or real user data.
+- Never commit secrets, local environment files, generated credentials, or real user data. Never read or print `.env`; `.env.example` lists the names.
+- Never bypass hooks or checks (`--no-verify`, skip flags); fix the cause.
+- Ask before changing CI, dependencies, lockfiles, or shared config, and before anything irreversible (data deletion, force-push, publish).
+- `.plans/` is local scratch: never commit it or paste it into PRs.
 
 ## Commands
 
