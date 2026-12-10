@@ -17,3 +17,6 @@ playwright-report/
 .env
 .env.*
 !.env.example
+
+.plans/
+.claude/settings.local.json

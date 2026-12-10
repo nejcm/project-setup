@@ -21,6 +21,8 @@ The checklist is a baseline, not a framework mandate. A project's deployment tar
 - [templates/AGENTS.md](templates/AGENTS.md), [CLAUDE.md](templates/CLAUDE.md), [CONTEXT.md](templates/CONTEXT.md) — project guidance and glossary starters.
 - Use the Oxfmt-specific [VS Code settings](templates/.vscode/settings.json) only when the target repo chooses Oxfmt. To activate [`.gitmessage`](templates/.gitmessage), run `git config --local commit.template .gitmessage` in the target repo.
 - [templates/.github/dependabot.yml](templates/.github/dependabot.yml) — Bun workspace baseline; adapt for another package manager.
+- [templates/.github/workflows/](templates/.github/workflows/) — Bun CI (`ci.yml`), PR-title check (`pr-title.yml`), and weekly audit (`audit.yml`); actions are SHA-pinned.
+- [templates/docs/adr/0000-template.md](templates/docs/adr/0000-template.md), [templates/SECURITY.md](templates/SECURITY.md) — decision record and security policy starters.
 - [templates/bunfig.toml](templates/bunfig.toml) — optional package release-age quarantine for Bun projects.
 
-No generic CI, TypeScript, lint, test, or framework config is included: those need to match the target repo's runtime, package manager, and framework. The checklist describes the required outcomes and the defaults to choose.
+Workflow templates assume Bun; adapt them for another package manager. No generic TypeScript, lint, test, or framework config is included: those need to match the target repo's runtime, package manager, and framework. The checklist describes the required outcomes and the defaults to choose.
