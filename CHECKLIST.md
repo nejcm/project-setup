@@ -31,13 +31,14 @@ If this is an audit-only request, do not edit files. Never commit secrets or rea
 | Git attributes | Recommended | All repos | Normalize text files to LF. Add generated-file annotations only when hiding those diffs will not make reviews harder. |
 | Standard scripts | Required | JS/TS repos | Provide format, format:check, lint, typecheck, test, an unused-code check, and verify where those checks apply. Each script must call the actual project tool; verify must compose the local definition of done. |
 | CI | Required | Hosted repos | Run the same verify gate on pull requests and the default-branch push. Use least-privilege permissions, cancel superseded runs, set `timeout-minutes`, pin actions to full SHAs with a version comment (Dependabot keeps them current), set `persist-credentials: false`, and read runtime versions from package.json and .node-version. Start from [templates/.github/workflows/ci.yml](templates/.github/workflows/ci.yml). Add a separate e2e job only when the app has an e2e suite. |
+| CI speed | Optional | Repos where CI is slow | Measure first, change one thing at a time, and keep a change only if repeated runs are faster with the same test counts, results and coverage. For Vitest, fix the slowest phase (`vitest doctor` suggests settings), shard across runners, or run `vitest run --changed <base>` on pull requests. `--changed` is an exception to the CI row: keep the full suite on the default branch and on a schedule, fetch enough history for the base, and list runtime-read inputs in `test.forceRerunTriggers`. |
 | TypeScript | Required | TypeScript repos | Use strict mode and a real typecheck in verify. Prefer noUncheckedIndexedAccess, noImplicitOverride, verbatimModuleSyntax, erasableSyntaxOnly, and Bundler module resolution where compatible with the runtime. If a flag is relaxed, state why beside the config. |
 | Formatter | Required | JS/TS repos | Prefer Oxfmt. Add format and format:check scripts; editor formatting and CI should agree. Keep an established formatter if a required file type or framework plugin is unsupported, and record why. |
 | Linter | Required | JS/TS repos | Prefer Oxlint. Fail CI on warnings for new or cleanly migrated code; use a ratchet when adopting it in a legacy repo. Enable correctness and suspicious checks. Keep ESLint when required plugins or project history justify it. Do not disable a rule just to pass a gate. |
-| Type-aware lint | Recommended | TypeScript repos | Add oxlint-tsgolint or another supported type-aware lint only when it catches issues beyond tsc and its added cost is justified. Keep type-aware configuration at the root when nested Oxlint configs replace parent config. |
+| Type-aware lint | Recommended | TypeScript repos | Add type-aware lint only when it catches issues beyond tsc (floating promises, for example) and its added cost is justified. For Oxlint the backend is oxlint-tsgolint or tsrs; prefer oxlint-tsgolint while tsrs is new (first stable release December 2026). Keep type-aware configuration at the root when nested Oxlint configs replace parent config. Keep `tsc --noEmit` in verify: Oxlint's `--type-check` skips files that lint ignores. |
 | React and accessibility lint | Required | React repos | Enable the React hooks and JSX accessibility rules supported by the chosen linter. Enable framework rules only for the framework in use. |
 | Unused code and dependencies | Required | JS/TS apps and packages | Use Knip or an established equivalent. Confirm entries, scripts, generated files, and workspace packages are modeled so the check is useful rather than noisy. |
-| Import cycles | Recommended | JS/TS repos | Enable Oxlint import/no-cycle or an existing cycle check. Keep layering rules documented and review imports at package or feature boundaries. |
+| Import cycles | Recommended | JS/TS repos | Enable Oxlint import/no-cycle or an existing cycle check. Keep layering rules documented and review imports at package or feature boundaries. Enforce a written import rule with Oxlint `no-restricted-imports` in `overrides`, with a message naming what to import instead. |
 | Dependencies | Required | All repos | Every runtime dependency needs a concrete use. Prefer platform APIs and existing packages; avoid duplicate utilities and dev dependencies in runtime output. Review license, maintenance, and security before adding a package. |
 | Install quarantine | Recommended | Bun repos | Consider Bun minimumReleaseAge of 2 days, aligned with the dependency-update cooldown. Use minimumReleaseAgeExcludes for narrow, vetted package/version exceptions, including urgent security fixes. |
 | Tests | Required | Repos with executable behavior | Test important behavior at module or user-visible boundaries. Vitest is the default for Vite and DOM projects; Bun test is a good fit for small Bun-native or non-DOM code. Keep an existing Jest/Expo setup when it matches the app ecosystem. |
@@ -49,6 +50,7 @@ If this is an audit-only request, do not edit files. Never commit secrets or rea
 | Git hooks | Recommended | Repos with frequent commits | Use simple-git-hooks (`"prepare": "simple-git-hooks"`; one dev dependency, config in package.json) if a local hook prevents a useful class of mistakes. Keep an established Husky or lefthook setup. Keep hooks quick; CI remains authoritative. |
 | Staged-file checks | Recommended | Repos with hooks | Use lint-staged for targeted formatting and lint autofix. Avoid running the full test suite on every commit. |
 | Commit convention | Recommended | Team repos and released packages | Use Conventional Commits when it supports changelogs or release automation; provide and configure a .gitmessage (`git config --local commit.template .gitmessage`) and enforce the chosen convention consistently. Squash-merge repos check the PR title in CI ([pr-title.yml](templates/.github/workflows/pr-title.yml)); a commit-msg hook never sees the squashed message. |
+| Versioning | Recommended | Hosted repos with Conventional Commits | Every green push to the default branch gets a semantic version tag and a GitHub release, computed from its commit messages. Follow [Automatic versioning](#automatic-versioning). Repos already on semantic-release, release-please or Changesets keep that. |
 | Dependency updates | Recommended | Hosted repos | Configure weekly Dependabot or Renovate updates, group minor and patch updates, and use a short cooldown when supported. Keep major upgrades separate. |
 | Vulnerability audit | Recommended | Repos with external dependencies | Add the package manager's audit as a scheduled workflow ([audit.yml](templates/.github/workflows/audit.yml)), outside the verify gate so a transient advisory cannot obscure it. Never make the audit step unable to fail; ignore an advisory only with a recorded reason and expiry. |
 | PR template and ownership | Recommended | Team repos | Add a PR template when it improves change description and verification. Add CODEOWNERS only when real ownership boundaries are known. |
@@ -76,10 +78,10 @@ If this is an audit-only request, do not edit files. Never commit secrets or rea
 | Area | Tier | Default and completion check |
 | --- | --- | --- |
 | Public API | Required | Define supported entry points and exports. Test import paths consumers are meant to use. Avoid wildcard exports that accidentally expose internals. |
-| Build output | Required when publishing | Emit the formats and declarations required by the actual consumer runtimes. tsc is enough for simple ESM packages; use tsup or another bundler only when bundling or multiple outputs require it. |
+| Build output | Required when publishing | Emit the formats and declarations required by the actual consumer runtimes. tsc is enough for simple ESM packages; use a bundler only when bundling or multiple outputs require it, tsdown for new packages. Keep a working tsup setup, though its README now points to tsdown. |
 | Package validation | Required when publishing to npm | Run publint and Are the Types Wrong against the packed artifact. Confirm package.json exports, types, files, peers, and side effects match the emitted files. |
 | Consumer test | Recommended | Use a small fixture or example to install/import the built or packed package as a consumer would. Cover a second runtime only if it is part of the support promise. |
-| Release and versioning | Required when publishing | Use the smallest release flow that fits the package: Changesets for coordinated workspace releases, release-please for conventional single-repo releases, or a documented manual process. Release only a commit CI verified (for example `workflow_run` on success, checking out its `head_sha`), install with `--ignore-scripts`, and never publish during verification. |
+| Release and versioning | Required when publishing | Use the smallest release flow that fits the package: Changesets for coordinated workspace releases, [Automatic versioning](#automatic-versioning) with a publish step for a conventional single package, release-please when releases should wait for a reviewed release PR, or a documented manual process. Release only a commit CI verified (for example `workflow_run` on success, checking out its `head_sha`), install with `--ignore-scripts`, and never publish during verification. |
 | Runtime dependency budget | Recommended | Keep libraries lightweight. Prefer peer dependencies for host-provided frameworks and optional peers for opt-in integrations. Test missing optional peers clearly. |
 | Docs site | Optional | Add a docs site when the API or package family needs navigable long-form documentation. Keep README setup and the public API entry links current either way. |
 
@@ -90,6 +92,34 @@ If this is an audit-only request, do not edit files. Never commit secrets or rea
 - Keep package boundaries explicit. A package should not import another package's private source paths.
 - Run typecheck, lint, tests, and unused-code checks across every intended workspace in CI.
 - Keep generated outputs and per-package environment requirements documented.
+
+## Automatic versioning
+
+Each green push to the default branch becomes a version. Tags and GitHub releases are the record. Nothing is committed back to the branch, so CI needs no bypass token and never races a merge.
+
+- **Bump.** Read every commit message since the last `v*` tag:
+  - any `type!:` subject or `BREAKING CHANGE:` footer is a major bump (a minor bump while the version is `0.y.z`);
+  - otherwise any `feat:` is a minor bump;
+  - anything else, an unparsable subject included, is a patch bump.
+
+  One push is one version, at the highest bump among its commits. With no tag yet, start from `v0.0.0` and read the whole history. Cut `v1.0.0` by hand when the project leaves alpha.
+- **Workflow.** Add `.github/workflows/release.yml`:
+  - Trigger: `on: workflow_run: { workflows: [ci], types: [completed], branches: [main] }`.
+  - Job condition: `if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'`.
+  - Job settings: `permissions: contents: write`, `concurrency: { group: release, cancel-in-progress: false }`, `timeout-minutes`, and SHA-pinned actions as in the CI row.
+  - Check out `github.event.workflow_run.head_sha` with `fetch-depth: 0` (history and tags) and `persist-credentials: false`.
+  - With `SHA` set to that commit:
+    1. If `git tag --contains "$SHA" --list 'v*'` prints anything, stop: a newer version already holds this commit. This covers CI runs that finish out of order.
+    2. Find the last tag with `git describe --tags --abbrev=0 --match 'v[0-9]*' "$SHA"`. A non-zero exit means no tag yet.
+    3. Read the messages with `git log --format=%B%x00 "$LAST..$SHA"`, or `"$SHA"` alone with no tag. Apply the bump.
+    4. Create the release with `gh release create "v$NEXT" --repo "$GITHUB_REPOSITORY" --target "$SHA" --generate-notes`, with `GH_TOKEN: ${{ github.token }}`. This creates the tag, and the notes list the merged PR titles.
+  - Keep the bump logic in a small script with a test, or inline shell under about 30 lines. Don't add semantic-release for this alone.
+- **Repository settings** (the owner runs these once; they change the repo):
+  - Allow squash merges only, titled by the PR, so the PR title that `pr-title.yml` checks is exactly the subject on the default branch, and a `BREAKING CHANGE:` in the PR body lands in the message: `gh api -X PATCH repos/<owner>/<repo> -F allow_merge_commit=false -F allow_rebase_merge=false -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY`. With the default `COMMIT_OR_PR_TITLE`, a one-commit PR lands under its commit's message, not the checked title.
+  - Protect the default branch and require `ci` and `pr-title`. Without that, a direct push with a bad subject still gets a version, as a patch.
+- **Published packages.** A release made with `GITHUB_TOKEN` triggers no other workflow, so publish in the same job, after the release: set the manifest from the tag without committing it (`npm version "$NEXT" --no-git-tag-version`), then publish as the package row says.
+- **Checks.** Before the first push, run the bump logic against a scratch clone of the default branch and confirm the version it prints. Then tag the clone and run it again: it prints nothing. The workflow runs only from the default branch, so confirm the first real run with `gh run list -w release` and `gh release view`.
+- **Docs.** Say in the repo's AGENTS.md that the PR title becomes the commit subject and sets the version.
 
 ## Completion report
 

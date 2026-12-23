@@ -1,6 +1,6 @@
 {
   "name": "@nejcm/configs",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Shared TypeScript, Oxlint and Oxfmt configs.",
   "keywords": [
     "config",

@@ -21,6 +21,12 @@ bun add -d @nejcm/configs
 | `tsconfig/react.json` | `base` + DOM libs, `react-jsx` |
 | `tsconfig/nodenext.json` | `base` + `NodeNext` modules (Node ESM packages and CLIs) |
 
+TypeScript 6 and later load no `@types` packages by default. Node projects install `@types/node` and add it, or `process` and `node:` imports don't type-check:
+
+```json
+{ "extends": "@nejcm/configs/tsconfig/nodenext.json", "compilerOptions": { "types": ["node"] }, "include": ["src"] }
+```
+
 ## Oxlint
 
 `.oxlintrc.json` (Oxlint resolves `extends` relative to the file):
@@ -30,6 +36,8 @@ bun add -d @nejcm/configs
 ```
 
 For React projects use `oxlint.react.json` in the same folder (adds `react` and `jsx-a11y`).
+
+Upgrading to 2.2.0: `typescript/ban-ts-comment` is now an error, so `@ts-ignore`, `@ts-nocheck` and a `@ts-expect-error` without a description fail lint.
 
 ## Oxfmt
 
