@@ -14,7 +14,7 @@
     "url": "git+https://github.com/nejcm/project-setup.git"
   },
   "author": "Nejc Mursic <nmursi2@gmail.com> (https://github.com/nejcm)",
-  "license": "MIT",
+  "license": "LicenseRef-MITNC-1.0",
   "type": "module",
   "exports": {
     "./tsconfig/base.json": "./configs/tsconfig/base.json",
