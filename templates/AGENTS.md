@@ -30,6 +30,7 @@
 | Lint | [exact command] |
 | Typecheck | [exact command] |
 | Test | [exact command] |
+| Random UI exploration (optional) | [exact command, or delete row] |
 | Unused code | [exact command] |
 | Verify | [exact command] |
 
